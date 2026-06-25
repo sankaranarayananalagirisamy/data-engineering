@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example.flink</groupId>
+    <artifactId>flink-kafka-job</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>flink-kafka-job</name>
+    <description>Sample Apache Flink job that reads from Kafka</description>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>11</maven.compiler.release>
+        <flink.version>1.20.0</flink.version>
+        <!-- Kafka connector is released separately from Flink core.
+             The "-1.20" suffix pins it to the Flink 1.20.x runtime. -->
+        <flink.avro.version>1.20.0</flink.avro.version>
+        <kafka.connector.version>3.3.0-1.20</kafka.connector.version>
+        <log4j.version>2.23.1</log4j.version>
+        <slf4j.version>1.7.36</slf4j.version>
+        <!-- Match the Avro version bundled by flink-avro 1.20.x so generated
+             SpecificRecords are binary/source compatible with the runtime. -->
+        <avro.version>1.11.4</avro.version>
+    </properties>
+
+    <dependencies>
+        <!-- Flink core streaming API.
+             Scope "provided": the cluster already ships these jars, so we must
+             NOT bundle them into the fat jar. For running inside an IDE the
+             "add-dependencies-for-IDEA" profile below flips them back to compile. -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-streaming-java</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-clients</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Kafka source/sink connector. This IS bundled into the fat jar
+             because the Flink cluster does not ship connectors by default. -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-connector-kafka</artifactId>
+            <version>${kafka.connector.version}</version>
+        </dependency>
+
+        <!-- Base classes for the FLIP-27 source framework (e.g. RecordEmitter).
+             flink-connector-kafka declares this as "provided", and it ships
+             inside the Flink distribution, so it is "provided" here too. The
+             IDE profile below re-adds it as "compile" for local runs. -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-connector-base</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Avro support for Flink (GenericRecord/SpecificRecord (de)serialization,
+             AvroSerializer for state/types). Bundled into the fat jar because the
+             Flink distribution does not ship the format jars by default. -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-avro</artifactId>
+            <version>${flink.avro.version}</version>
+        </dependency>
+
+        <!-- Confluent "avro-confluent" format: provides
+             ConfluentRegistryAvroDeserializationSchema, which reads the magic byte
+             + schema id from each Kafka record and fetches the writer schema from
+             the Schema Registry. Pulls in Confluent's kafka-schema-registry-client
+             transitively (hence the confluent repository below). -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-avro-confluent-registry</artifactId>
+            <version>${flink.avro.version}</version>
+        </dependency>
+
+        <!-- Avro runtime for the generated SpecificRecord classes
+             (SpecificRecordBase, etc.). Pinned to ${avro.version} so it stays in
+             lockstep with the avro-maven-plugin that generates the sources and
+             with the Avro that flink-avro pulls in at runtime. -->
+        <dependency>
+            <groupId>org.apache.avro</groupId>
+            <artifactId>avro</artifactId>
+            <version>${avro.version}</version>
+        </dependency>
+
+        <!-- RocksDB state backend (provides EmbeddedRocksDBStateBackendFactory,
+             selected via state.backend=rocksdb). Ships in the Flink distribution's
+             opt/ dir, so "provided" here; the IDE profile re-adds it as compile. -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-statebackend-rocksdb</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Logging -->
+        <!-- SLF4J API: the facade the problem classes code against
+             (org.slf4j.Logger / LoggerFactory). Compile scope so it is on the
+             classpath when building; the log4j-slf4j-impl bridge below routes
+             these calls to Log4j2 at runtime. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-slf4j-impl</artifactId>
+            <version>${log4j.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-api</artifactId>
+            <version>${log4j.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>${log4j.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>flink-kafka-job</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+
+            <!-- Generates Avro SpecificRecord Java classes from the .avsc files
+                 under src/main/resources/problems/iot-sensors during the
+                 generate-sources phase. The "schema" goal automatically adds the
+                 output directory as a compile source root, so the generated
+                 classes are picked up by the compiler and bundled into the jar. -->
+            <plugin>
+                <groupId>org.apache.avro</groupId>
+                <artifactId>avro-maven-plugin</artifactId>
+                <version>${avro.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-iot-sensor-records</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>schema</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectory>${project.basedir}/src/main/resources/problems/iot-sensors</sourceDirectory>
+                            <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>
+                            <!-- Generate java.lang.String fields instead of CharSequence. -->
+                            <stringType>String</stringType>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Builds a self-contained "fat" jar suitable for `flink run`. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <artifactSet>
+                                <excludes>
+                                    <exclude>org.apache.flink:flink-shaded-force-shading</exclude>
+                                    <exclude>com.google.code.findbugs:jsr305</exclude>
+                                    <exclude>org.slf4j:*</exclude>
+                                    <exclude>org.apache.logging.log4j:*</exclude>
+                                </excludes>
+                            </artifactSet>
+                            <filters>
+                                <filter>
+                                    <!-- Drop signatures from bundled jars so the shaded
+                                         jar does not fail signature verification. -->
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer
+                                        implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                                <transformer
+                                        implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.example.flink.KafkaToConsoleJob</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- Activate in your IDE (or with `mvn -Padd-dependencies-for-IDEA`) to
+             run the job locally, since "provided" deps are otherwise absent. -->
+        <profile>
+            <id>add-dependencies-for-IDEA</id>
+            <activation>
+                <property>
+                    <name>idea.version</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>org.apache.flink</groupId>
+                    <artifactId>flink-streaming-java</artifactId>
+                    <version>${flink.version}</version>
+                    <scope>compile</scope>
+                </dependency>
+                <dependency>
+                    <groupId>org.apache.flink</groupId>
+                    <artifactId>flink-clients</artifactId>
+                    <version>${flink.version}</version>
+                    <scope>compile</scope>
+                </dependency>
+                <dependency>
+                    <groupId>org.apache.flink</groupId>
+                    <artifactId>flink-connector-base</artifactId>
+                    <version>${flink.version}</version>
+                    <scope>compile</scope>
+                </dependency>
+                <dependency>
+                    <groupId>org.apache.flink</groupId>
+                    <artifactId>flink-statebackend-rocksdb</artifactId>
+                    <version>${flink.version}</version>
+                    <scope>compile</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
+
+    <repositories>
+        <!-- Confluent's kafka-schema-registry-client (and its avro deps) pulled in
+             by flink-avro-confluent-registry are published here, not on Maven Central. -->
+        <repository>
+            <id>confluent</id>
+            <url>https://packages.confluent.io/maven/</url>
+        </repository>
+    </repositories>
+</project>

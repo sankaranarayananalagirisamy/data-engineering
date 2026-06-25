@@ -1,0 +1,22 @@
+{
+	"type": "record",
+	"name": "record",
+	"namespace": "org.apache.flink.avro.generated",
+	"fields": [
+		{
+			"name": "sensorId",
+			"type": "string"
+		},
+		{
+			"name": "tempC",
+			"type": "double"
+		},
+		{
+			"name": "eventTs",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-millis"
+			}
+		}
+	]
+}

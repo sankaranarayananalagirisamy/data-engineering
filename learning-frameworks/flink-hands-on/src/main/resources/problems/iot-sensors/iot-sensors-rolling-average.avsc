@@ -1,0 +1,44 @@
+{
+	"type": "record",
+	"name": "SensorRollingAverage",
+	"namespace": "org.apache.flink.avro.generated",
+	"doc": "Per-sensor 1-minute event-time rolling average temperature.",
+	"fields": [
+		{
+			"name": "sensorId",
+			"type": "string",
+			"doc": "Sensor identifier; also used as the Kafka message key."
+		},
+		{
+			"name": "windowStart",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-millis"
+			},
+			"doc": "Inclusive start of the event-time window."
+		},
+		{
+			"name": "windowEnd",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-millis"
+			},
+			"doc": "Exclusive end of the event-time window."
+		},
+		{
+			"name": "avgTempC",
+			"type": [
+				"null",
+				"double"
+			],
+			"default": null,
+			"doc": "Rolling average temperature in Celsius; null when no readings contributed to the window."
+		},
+		{
+			"name": "sampleCount",
+			"type": "long",
+			"default": 0,
+			"doc": "Number of readings that contributed to the average."
+		}
+	]
+}

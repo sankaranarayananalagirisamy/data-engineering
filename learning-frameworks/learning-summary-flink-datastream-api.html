@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flink DataStream API &mdash; Learning Summary</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <style>
+    :root {
+      --bg: #0f1218;
+      --panel: #161b24;
+      --panel-2: #1d2430;
+      --border: #28303d;
+      --text: #e6eaf0;
+      --muted: #9aa6b6;
+      --accent: #6aa6ff;
+      --accent-2: #7ee0c0;
+      --easy: #3ec46d;
+      --medium: #e0a23e;
+      --hard: #e0563e;
+      --maxw: 980px;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 80% -10%, #1a2230 0%, var(--bg) 55%) fixed;
+      color: var(--text);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 0; max-width: 1320px; margin: 0 auto; }
+    aside {
+      position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+      padding: 28px 18px; border-right: 1px solid var(--border);
+    }
+    aside .brand { font-weight: 700; letter-spacing: .2px; margin-bottom: 4px; }
+    aside .brand small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 4px; }
+    aside nav { margin-top: 22px; }
+    aside nav a {
+      display: block; color: var(--muted); text-decoration: none; padding: 7px 10px;
+      border-radius: 8px; font-size: 14px; border-left: 2px solid transparent;
+    }
+    aside nav a:hover { color: var(--text); background: var(--panel); }
+    aside nav a.sub { padding-left: 22px; font-size: 13px; }
+    aside nav a.in-scope { color: var(--text); border-left-color: var(--accent); }
+    aside nav a.out-scope { color: #5d6b7d; font-style: italic; }
+    aside nav .nav-group { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; margin: 16px 10px 4px; }
+    main { padding: 40px clamp(20px, 4vw, 56px); max-width: var(--maxw); }
+    header.report-head { margin-bottom: 32px; }
+    header.report-head h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0 0 12px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip { background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+            padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+    .scope-note {
+      margin-top: 18px; padding: 14px 16px; background: var(--panel);
+      border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px;
+      color: var(--muted); font-size: 14px;
+    }
+    section { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+              padding: 26px 28px; margin: 0 0 26px; }
+    section h2 { font-size: 24px; margin: 0 0 18px; display: flex; align-items: center; gap: 12px; }
+    section h3 { font-size: 17px; color: var(--accent-2); margin: 26px 0 10px;
+                 text-transform: uppercase; letter-spacing: .6px; }
+    .badge { background: linear-gradient(135deg, var(--accent), #8a7dff); color: #0b0e13;
+             font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 8px; white-space: nowrap; }
+    .prose p:first-child { margin-top: 0; }
+    blockquote { margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--accent-2);
+                 background: var(--panel-2); border-radius: 8px; color: var(--text); }
+    .caption { color: var(--muted); font-size: 13px; margin: 18px 0 6px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--accent-2); font-weight: 600; }
+    tbody tr:hover { background: var(--panel-2); }
+    pre { background: #0b0e13; border: 1px solid var(--border); border-radius: 10px;
+          padding: 16px; overflow-x: auto; margin: 8px 0 4px; }
+    pre code { font: 13.5px/1.6 "SF Mono", "JetBrains Mono", Consolas, monospace; background: none; padding: 0; }
+    :not(pre) > code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
+                       padding: 1px 6px; font-size: 13px; }
+    .mermaid { background: #0b0e13; border: 1px solid var(--border); border-radius: 10px;
+               padding: 18px; margin: 8px 0; text-align: center; }
+    .qa .q { font-weight: 600; margin: 16px 0 4px; color: var(--text); }
+    .qa .a { margin: 0 0 6px; color: var(--muted); }
+    ol.problems { padding-left: 22px; }
+    ol.problems li { margin: 8px 0; }
+    .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+           padding: 2px 7px; border-radius: 6px; margin-right: 6px; color: #0b0e13; }
+    .tag-easy { background: var(--easy); }
+    .tag-medium { background: var(--medium); }
+    .tag-hard { background: var(--hard); }
+    details.solutions { margin-top: 14px; background: var(--panel-2); border: 1px solid var(--border);
+                        border-radius: 10px; padding: 8px 16px; }
+    details.solutions summary { cursor: pointer; font-weight: 600; color: var(--accent-2); padding: 6px 0; }
+    details.solutions[open] summary { margin-bottom: 8px; }
+    details.solutions ol { padding-left: 20px; }
+    details.solutions li { margin: 10px 0; color: var(--muted); }
+    a { color: var(--accent); }
+    footer { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 0 48px; }
+    @media (max-width: 860px) {
+      .wrap { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside>
+      <div class="brand">Flink DataStream API<small>Learning Summary</small></div>
+      <nav>
+        <a href="#overview">Learning Path Overview</a>
+        <div class="nav-group">Modules in scope</div>
+        <a class="sub in-scope" href="#module-A">A &middot; DataStream mental model</a>
+        <a class="sub in-scope" href="#module-B">B &middot; Time &amp; watermarks</a>
+        <div class="nav-group">Full path (context)</div>
+        <a class="sub out-scope" href="#next-steps">3 &middot; State &amp; ProcessFunction</a>
+        <a class="sub out-scope" href="#next-steps">4 &middot; Windows deep-dive</a>
+        <a class="sub out-scope" href="#next-steps">5 &middot; Joins &amp; enrichment</a>
+        <a class="sub out-scope" href="#next-steps">6 &middot; Sources/sinks + exactly-once</a>
+        <a class="sub out-scope" href="#next-steps">7 &middot; Operational / architect layer</a>
+        <div class="nav-group">Reference</div>
+        <a href="#glossary">Key Concepts Glossary</a>
+        <a href="#next-steps">Further Practice</a>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="report-head">
+        <h1>Flink DataStream API &mdash; Learning Summary</h1>
+        <div class="meta">
+          <span class="chip">Source: Flink DataStream API tutoring (transcript ed8abb97)</span>
+          <span class="chip">Level: early-intermediate &middot; data-architect interview prep</span>
+          <span class="chip">Generated: Jun 20, 2026</span>
+        </div>
+        <p class="scope-note">
+          This report gives the <strong>full detailed summary for Module A and Module B only</strong>, as requested.
+          The complete 7-module learning path is shown in the table of contents (left) and the overview below for context;
+          Modules 3&ndash;7 are outlined under <a href="#next-steps">Further Practice / Next Steps</a> but not summarized in depth here.
+        </p>
+      </header>
+
+      <section id="overview">
+        <h2>Learning Path Overview</h2>
+        <pre class="mermaid">
+flowchart LR
+    M1["Module A:<br/>DataStream mental model"] --> M2["Module B:<br/>Time &amp; watermarks"]
+    M2 -. "not in scope" .-> M3["Module 3:<br/>State &amp; ProcessFunction"]
+    M3 -.-> M4["Module 4:<br/>Windows deep-dive"]
+    M4 -.-> M5["Module 5:<br/>Joins &amp; enrichment"]
+    M5 -.-> M6["Module 6:<br/>Sources/sinks + exactly-once"]
+    M6 -.-> M7["Module 7:<br/>Operational / architect layer"]
+    classDef done fill:#16384a,stroke:#6aa6ff,color:#e6eaf0;
+    classDef todo fill:#1d2430,stroke:#3a4654,color:#9aa6b6;
+    class M1,M2 done;
+    class M3,M4,M5,M6,M7 todo;
+        </pre>
+        <table>
+          <thead><tr><th>#</th><th>Module</th><th>Key takeaway</th><th>Scope</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>A</td>
+              <td>The DataStream Mental Model</td>
+              <td>A job is a dataflow graph; the <em>type</em> of stream you hold (<code>DataStream</code> / <code>KeyedStream</code> / <code>WindowedStream</code> / <code>ConnectedStreams</code>) dictates what operations and state are legal, and <code>keyBy</code> is the expensive shuffle that unlocks keyed state.</td>
+              <td>&#9989; Detailed</td>
+            </tr>
+            <tr>
+              <td>B</td>
+              <td>Time &amp; Watermarks</td>
+              <td>Event time gives correctness/replayability; a watermark is a <em>heuristic promise</em> (<code>max ts &minus; bound</code>) that drives all event-time firing, is combined by <strong>min</strong> at every input, and must be generated near the source.</td>
+              <td>&#9989; Detailed</td>
+            </tr>
+            <tr><td>3</td><td>State &amp; ProcessFunction</td><td>Keyed vs operator state, <code>ValueState</code>/<code>ListState</code>/<code>MapState</code>, timers, TTL; hand-built dedup &amp; sessionization.</td><td>Context only</td></tr>
+            <tr><td>4</td><td>Windows deep-dive</td><td><code>aggregate</code> vs <code>process</code>, incremental aggregation, session windows, custom triggers, allowed-lateness internals.</td><td>Context only</td></tr>
+            <tr><td>5</td><td>Joins &amp; enrichment</td><td>Connected streams, broadcast state, interval joins.</td><td>Context only</td></tr>
+            <tr><td>6</td><td>Sources/sinks + exactly-once</td><td>Kafka source/sink, per-partition watermarks, two-phase-commit delivery guarantees.</td><td>Context only</td></tr>
+            <tr><td>7</td><td>Operational / architect layer</td><td>State backends, checkpoints vs savepoints, scaling, skew, cost.</td><td>Context only</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="module" id="module-A">
+        <h2><span class="badge">Module A</span> The DataStream Mental Model</h2>
+
+        <h3>Summary</h3>
+        <div class="prose">
+          <p>Intuition first: a Flink DataStream program is <strong>not</strong> a loop that processes records. It is a <em>description of a dataflow graph</em> built once in <code>main()</code>, then run forever as a long-lived distributed pipeline. Nothing actually executes until <code>env.execute(...)</code> &mdash; the lambdas you write run later, distributed and repeatedly, on TaskManagers.</p>
+          <p>Every job has four layers: <strong>Environment</strong> (the runtime) &rarr; <strong>Source</strong> (ingest) &rarr; <strong>Transformations</strong> (your logic) &rarr; <strong>Sink</strong> (output).</p>
+          <blockquote>The single most important idea: a <code>DataStream</code> changes <em>type</em> as you transform it, and what operations are legal depends on which type you currently hold.</blockquote>
+          <p>This is effectively a small state machine, and it is really a disguised lesson about <strong>data locality and distribution</strong>:</p>
+          <ul>
+            <li><strong><code>DataStream&lt;T&gt;</code></strong> &mdash; plain unkeyed stream. Legal: <code>map</code>, <code>flatMap</code>, <code>filter</code>, <code>union</code>, <code>connect</code>. <em>Cannot</em> use keyed state or keyed windows (only the rare non-parallel <code>windowAll</code>).</li>
+            <li><strong><code>KeyedStream&lt;T, K&gt;</code></strong> &mdash; produced by <code>keyBy</code>. This is <em>the unlock</em>: keyed state and keyed windows become legal. All records with the same key are guaranteed to be processed by the same parallel subtask.</li>
+            <li><strong><code>WindowedStream</code> / <code>AllWindowedStream</code></strong> &mdash; produced by <code>.window(...)</code> / <code>.windowAll(...)</code>. Only window aggregations are legal here.</li>
+            <li><strong><code>ConnectedStreams&lt;A, B&gt;</code></strong> &mdash; produced by <code>connect</code>. Two differently-typed streams flowing into one operator that can hold state across both.</li>
+          </ul>
+          <p><code>keyBy(k)</code> means &ldquo;shuffle the data so all records with key <code>k</code> land on the same machine&rdquo; &mdash; identical in spirit to a SQL <code>GROUP BY</code> shuffle or a Kafka partition key. Because co-location is required for any aggregation/join/dedup, <strong>all stateful work in Flink is keyed state</strong>: it belongs to a key and lives on whichever subtask owns that key.</p>
+          <p><strong>Data architect lens (where interviews are won):</strong></p>
+          <ul>
+            <li><strong>Key choice = partitioning strategy = scalability + skew.</strong> A hot key (e.g. 80% of traffic on one <code>userId</code>) bottlenecks a single subtask no matter how many you add. Fixes: pre-aggregate, salt the key, or two-phase aggregation.</li>
+            <li><strong>Max parallelism is a permanent decision.</strong> It defines the number of <strong>key groups</strong> (the unit Flink uses to redistribute keyed state on rescale). Actual parallelism can change anytime via savepoint/restore, but it can never exceed max parallelism, and max parallelism itself is <strong>immutable</strong> for a given state &mdash; changing it makes existing savepoints unrestorable.</li>
+            <li><strong><code>keyBy</code> is a network shuffle = your most expensive operation</strong>, analogous to minimizing joins/exchanges in a query plan.</li>
+          </ul>
+        </div>
+
+        <h3>Diagram</h3>
+        <pre class="mermaid">
+flowchart TD
+    A["DataStream (T)<br/>map / flatMap / filter / union / connect"] --&gt;|"keyBy(k): hash partition + network shuffle"| B["KeyedStream (T,K)<br/>keyed state + keyed windows unlocked"]
+    B --&gt;|"window(assigner)"| C["WindowedStream (T,K,W)"]
+    C --&gt;|"sum / reduce / aggregate / process"| D["DataStream (R)"]
+    A --&gt;|"windowAll(assigner)"| E["AllWindowedStream (T,W)<br/>parallelism = 1 (scaling cliff)"]
+    A --&gt;|"connect(other)"| F["ConnectedStreams (A,B)"]
+        </pre>
+
+        <h3>Code Examples</h3>
+        <p class="caption">Recap &mdash; the pivot line of the taught job, where <code>keyBy</code> co-locates words so a running per-word sum has somewhere to live</p>
+<pre><code class="language-java">// source -> flatMap -> keyBy -> window -> sum
+.keyBy(in -&gt; in.f0, Types.STRING)
+.window(TumblingEventTimeWindows.of(Duration.ofSeconds(10)))
+.sum(1)
+.print();</code></pre>
+        <p class="caption">New &mdash; the two-phase / salted global total pattern, which keeps the heavy aggregation distributed and only shuffles tiny partials to the single convergence point</p>
+<pre><code class="language-java">// Goal: one global running revenue across ALL products, without a parallelism-1 funnel.
+DataStream&lt;Order&gt; orders = /* source at parallelism N */;
+
+final int SALT = 16; // manufacture parallelism for the single logical "global" group
+
+orders
+    // PHASE 1 - distribute work across SALT buckets (associative + commutative => safe)
+    .keyBy(o -&gt; Math.floorMod(o.productId.hashCode(), SALT))
+    .window(TumblingEventTimeWindows.of(Duration.ofSeconds(5)))
+    .aggregate(new SumRevenue())          // emits SALT small partials per window
+    // PHASE 2 - merge only the partials (tiny volume) into the global total
+    .windowAll(TumblingEventTimeWindows.of(Duration.ofSeconds(5)))
+    .reduce(Double::sum)
+    .print();</code></pre>
+
+        <h3>Q&amp;A</h3>
+        <div class="qa">
+          <p class="q">Q: Can <code>window(...)</code> only be called on a <code>KeyedStream</code>?</p>
+          <p class="a">A: <code>window(...)</code> &mdash; yes (keyed windows, one window instance per key per subtask, scales). Windowing <em>in general</em> &mdash; no: <code>windowAll(...)</code> exists on a plain <code>DataStream</code>, but it produces an <code>AllWindowedStream</code> at <strong>parallelism 1</strong> (all records funnel to one subtask). So &ldquo;keyed windowing requires <code>keyBy</code>; without it you only have non-parallel global windowing.&rdquo; <code>keyBy(constant)</code> is <em>not</em> a scaling fix &mdash; it recreates the single-subtask funnel behind a keyed API.</p>
+
+          <p class="q">Q: Why is <code>keyBy</code> mandatory before <code>.window(...).sum(1)</code>, and what is the scaling danger when you also need a global total?</p>
+          <p class="a">A: Per-<code>productId</code> revenue is <code>KeyedStream</code> work (<code>keyBy(e -&gt; e.productId)</code>). The global total is the danger: a single &ldquo;running accumulator updated on every input&rdquo; is <em>logically</em> correct but <em>physically</em> a funnel &mdash; every event must reach the one operator instance at parallelism 1. Fix: the global stage consumes <strong>partials</strong> from phase 1, not raw events.</p>
+
+          <p class="q">Q: Besides two-phase aggregation, is there another distributed way to compute a global result?</p>
+          <p class="a">A: There is essentially one mechanism &mdash; <strong>partial aggregation + a mergeable combine</strong> &mdash; and it only works when the aggregate is <strong>associative + commutative (a monoid)</strong>. Everything else is a different <em>topology</em> of that idea: (1) two-phase local&rarr;global, (2) <strong>salting</strong> a single logical aggregate (<code>keyBy(hash % N)</code>), (3) multi-level aggregation trees for extreme fan-in, (4) <strong>mergeable sketches</strong> for non-additive metrics (HyperLogLog for distinct count, t-digest/KLL for quantiles, Count-Min for frequencies), (5) Flink SQL's automatic local-global aggregation. Non-mergeable functions (exact median, &ldquo;last value in arrival order&rdquo;) cannot be fully distributed. <em>Not</em> alternatives: Flink <code>Accumulator</code>s (job metrics only), <code>keyBy(constant)</code> (funnel), broadcast state (wrong direction &mdash; it distributes, not collects).</p>
+
+          <p class="q">Q: If the source already runs at parallelism N, can I compute a running total without a shuffle?</p>
+          <p class="a">A: You can eliminate the <em>raw-event</em> shuffle but not the tiny final convergence point. Apply a local pre-aggregator <strong>without <code>keyBy</code>, at the same parallelism N</strong> &mdash; Flink uses <code>forward</code> partitioning and <strong>chains</strong> it into the source task (same thread, no serialization, no network). Each subtask keeps its own local running total. The catch: a true running total emits on every record, so you must <strong>throttle/mini-batch</strong> partial emission (every X ms or K records, or as deltas). Use <strong>operator state</strong> (<code>CheckpointedFunction</code> + <code>ListState</code>) for fault tolerance since keyed state is unavailable; on rescale the <code>ListState</code> redistributes round-robin and you re-add (safe because <code>sum</code> is a monoid). To avoid even the final merge, expose per-subtask partials via metrics (Prometheus sums them) or an external store.</p>
+
+          <p class="q">Q: What am I trading by flushing partials every 500&nbsp;ms instead of per event, and when is it acceptable?</p>
+          <p class="a">A: You trade <strong>latency/freshness</strong> (visibility of updates) for reduced shuffle volume &mdash; accuracy is unaffected (the total is still exact once partials arrive). Acceptable for latency-tolerant tallies like <strong>election vote counts</strong>. Unacceptable when reacting to the exact instant a value crosses a threshold: fraud/risk limits, circuit breakers, real-time bidding budgets, trading limits, alerting &mdash; there per-event freshness <em>is</em> the product.</p>
+        </div>
+
+        <h3>Practice Problems</h3>
+        <ol class="problems">
+          <li><span class="tag tag-easy">easy</span> You have <code>DataStream&lt;SensorReading&gt;</code>. Write the call that turns it into a <code>KeyedStream</code> keyed by <code>sensorId</code>, and state one operation that becomes legal only <em>after</em> that call.</li>
+          <li><span class="tag tag-medium">medium</span> A job keys orders by <code>country</code>; 70% come from one country. Describe the exact symptom in the Flink UI and give two distinct fixes.</li>
+          <li><span class="tag tag-hard">hard</span> You must emit the <strong>exact median</strong> transaction amount across all events continuously. Explain why this cannot be fully distributed the way <code>SUM</code> can, and describe the most scalable <em>approximate</em> alternative.</li>
+          <li><span class="tag tag-hard">hard</span> Design a global distinct-user count over a high-volume click stream at parallelism N that performs <strong>no raw-event shuffle</strong>. Name the partitioning strategy, the per-subtask state, the data structure used, and what crosses the network.</li>
+        </ol>
+        <details class="solutions">
+          <summary>Solutions</summary>
+          <ol>
+            <li><code>DataStream&lt;SensorReading&gt; keyed = readings.keyBy(r -&gt; r.sensorId);</code> After <code>keyBy</code>, keyed state (e.g. <code>ValueState</code>) and keyed windows (<code>.window(...)</code>) become legal &mdash; they were illegal on the plain <code>DataStream</code>.</li>
+            <li>Symptom: one subtask shows <strong>backpressure</strong> (high busy %, growing state/lag) while peers idle. Fixes: (a) <strong>salt</strong> the key (<code>keyBy(country + (hash % N))</code>) then a second stage merges per-country partials; (b) <strong>local pre-aggregation / combine</strong> before the shuffle so the hot key carries far less volume across the network. (Two-phase aggregation is the unifying idea behind both.)</li>
+            <li>Exact median requires seeing <em>all</em> values together to find the middle one &mdash; it is <strong>not associative/commutative</strong>, so partial medians cannot be merged into a global median. <code>SUM</code> is a monoid (partials combine in any order), median is not. Scalable approximate alternative: a <strong>mergeable quantile sketch</strong> (t-digest or KLL) per subtask, merging sketches instead of raw data &mdash; distributable and bounded-memory at the cost of small error.</li>
+            <li><code>keyBy(hash % N)</code> (or chained local agg at parallelism N for zero shuffle of raw events) &rarr; each subtask maintains a <strong>HyperLogLog</strong> register (operator state, checkpointed). Only the small HLL sketches cross the network to a final merge stage that unions registers and reports the estimated cardinality. Raw click events never shuffle; HLL is mergeable so the global estimate is exact-of-the-approximation regardless of ordering.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="module" id="module-B">
+        <h2><span class="badge">Module B</span> Time &amp; Watermarks</h2>
+
+        <h3>Summary</h3>
+        <div class="prose">
+          <p>Intuition first: in streaming, &ldquo;when did this happen?&rdquo; is ambiguous because the network <strong>reorders and delays</strong> events (a phone in a tunnel uploads 30&nbsp;s late). Flink offers three clocks:</p>
+          <table>
+            <thead><tr><th>Clock</th><th>Meaning</th><th>Deterministic on replay?</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Event time</strong></td><td>When the event actually occurred (a timestamp in the data)</td><td>&#9989; Yes &mdash; same result every replay</td></tr>
+              <tr><td><strong>Processing time</strong></td><td>Wall-clock of the machine when the operator sees it</td><td>&#10060; No</td></tr>
+              <tr><td><strong>Ingestion time</strong></td><td>Wall-clock when it entered Flink (rare)</td><td>&#10060; No</td></tr>
+            </tbody>
+          </table>
+          <blockquote>Event time = correctness &amp; reproducibility. Processing time = lowest latency &amp; simplicity. That tension is the whole module.</blockquote>
+          <p>A window <code>[10:00:00, 10:00:10)</code> must decide when it is safe to close: wait forever (no result) vs fire instantly (miss stragglers). The principled answer is the <strong>watermark</strong>:</p>
+          <blockquote>A <strong>watermark</strong> <code>W(t)</code> is an assertion flowing <em>inside</em> the stream that says: &ldquo;I believe I will not see any more events with timestamp &le; t.&rdquo;</blockquote>
+          <p>Three things to internalize:</p>
+          <ol>
+            <li><strong>A watermark is a heuristic promise, not a fact.</strong> Events past it are <strong>late</strong> and dropped by default (silently!).</li>
+            <li><strong>Watermarks trigger event-time work.</strong> An event-time window <code>[start, end)</code> fires when <strong>watermark &ge; end &minus; 1ms</strong>. Watermarks are the heartbeat of all event-time computation.</li>
+            <li><strong>Watermarks take the minimum at merge points.</strong> An operator with multiple input channels sets its watermark to the <strong>min</strong> across inputs (it can only promise &ldquo;&le; t&rdquo; if <em>every</em> upstream has). Repeated min &rArr; global event time = the slowest non-idle partition.</li>
+          </ol>
+          <p><strong>Dissecting the taught code:</strong></p>
+          <ul>
+            <li><strong><code>forBoundedOutOfOrderness(2s)</code></strong> &rarr; <code>watermark = (max ts seen) &minus; 2s &minus; 1ms</code>. The 2&nbsp;s is your bet on how out-of-order the stream is.</li>
+            <li><strong><code>.withTimestampAssigner(... f2 * 1000)</code></strong> &rarr; Flink requires <strong>milliseconds since epoch</strong>; <code>f2</code> is epoch <em>seconds</em>, so <code>*1000</code> is mandatory (forgetting it puts every timestamp near 1970).</li>
+            <li><strong><code>.withIdleness(5s)</code></strong> &rarr; if an input is silent 5&nbsp;s, mark it idle and exclude it from the min so others can advance. Note: <code>socketTextStream</code> is <strong>parallelism 1</strong> (single channel) so this is dormant here; it becomes essential with a multi-partition Kafka source.</li>
+          </ul>
+          <p><strong>Late-data toolkit</strong> (escalating): (1) <strong>drop</strong> (default, lossy, silent); (2) <strong><code>allowedLateness(L)</code></strong> &mdash; keep window state longer so late events re-fire and update the result; (3) <strong><code>sideOutputLateData(tag)</code></strong> &mdash; route too-late events to a separate auditable stream (production-grade).</p>
+          <p><strong>Data architect lens:</strong></p>
+          <ul>
+            <li><strong><code>boundedOutOfOrderness</code> is a latency &harr; completeness dial.</strong> Set it from the observed lateness distribution (e.g. p99 of <code>processing_time &minus; event_time</code>). There is no universally correct value.</li>
+            <li><strong>Generate watermarks as close to the source as possible</strong> (per Kafka partition). Generating after a shuffle is a classic silent correctness bug.</li>
+            <li><strong>Event time makes pipelines replayable</strong> &mdash; reprocess last month's log &rarr; byte-identical results (backfills, kappa architecture, DR).</li>
+            <li><strong>Idle sources are a reliability hazard</strong> &mdash; a quiet partition freezes the watermark (&ldquo;windows stopped firing in prod&rdquo;).</li>
+          </ul>
+        </div>
+
+        <h3>Diagram</h3>
+        <pre class="mermaid">
+flowchart TD
+    subgraph SUB["One source subtask reading splits"]
+        P0["P0 split WM gen<br/>10:00:30"] --&gt; MIN1["min, skip idle"]
+        P1["P1 split WM gen<br/>10:00:05"] --&gt; MIN1
+        P2["P2 split WM gen<br/>(idle)"] --&gt; MIN1
+    end
+    MIN1 --&gt;|"emits 10:00:05"| DOWN["Downstream operator<br/>(multi input channels)"]
+    S1["subtask 1 WM 10:00:12"] --&gt; DOWN
+    S2["subtask 2 WM 10:00:09"] --&gt; DOWN
+    DOWN --&gt;|"min across inputs = 10:00:05"| FIRE{"watermark &ge; window.end &minus; 1ms?"}
+    FIRE --&gt;|yes| EMIT["fire window / event-time timers"]
+    FIRE --&gt;|no| WAIT["keep waiting (stragglers may arrive)"]
+        </pre>
+
+        <h3>Code Examples</h3>
+        <p class="caption">Recap &mdash; the taught watermark strategy plus handling late data on the windowed job with allowed lateness + a side output</p>
+<pre><code class="language-java">WatermarkStrategy&lt;Tuple3&lt;String,Integer,Long&gt;&gt; wm =
+    WatermarkStrategy.&lt;Tuple3&lt;String,Integer,Long&gt;&gt;forBoundedOutOfOrderness(Duration.ofSeconds(2))
+        .withTimestampAssigner((event, ts) -&gt; event.f2 * 1000) // epoch seconds -> ms
+        .withIdleness(Duration.ofSeconds(5));
+
+OutputTag&lt;Tuple3&lt;String,Integer,Long&gt;&gt; lateTag =
+    new OutputTag&lt;Tuple3&lt;String,Integer,Long&gt;&gt;("late-events") {}; // trailing {} is REQUIRED
+
+SingleOutputStreamOperator&lt;Tuple3&lt;String,Integer,Long&gt;&gt; counts =
+    ds.flatMap(fmFunc)
+      .assignTimestampsAndWatermarks(wm)
+      .keyBy(in -&gt; in.f0, Types.STRING)
+      .window(TumblingEventTimeWindows.of(Duration.ofSeconds(10)))
+      .allowedLateness(Duration.ofSeconds(40)) // re-fire for stragglers
+      .sideOutputLateData(lateTag)             // anything later than B+L lands here
+      .sum(1);
+
+counts.print();
+counts.getSideOutput(lateTag).print();         // in prod: write to Kafka/DB for reconciliation</code></pre>
+        <p class="caption">New &mdash; the general side-output / dead-letter routing pattern in a <code>ProcessFunction</code> (one operator, three differently-typed streams, no extra shuffle)</p>
+<pre><code class="language-java">OutputTag&lt;String&gt; dlqTag    = new OutputTag&lt;String&gt;("dead-letter") {}; // raw bad lines
+OutputTag&lt;Txn&gt;    reviewTag = new OutputTag&lt;Txn&gt;("fraud-review") {};   // typed events
+
+SingleOutputStreamOperator&lt;Txn&gt; valid = rawStream.process(
+    new ProcessFunction&lt;String, Txn&gt;() {
+        @Override
+        public void processElement(String line, Context ctx, Collector&lt;Txn&gt; out) {
+            Txn t = TxnParser.tryParse(line);
+            if (t == null) {                 // unparseable / missing fields
+                ctx.output(dlqTag, line);    // -> dead letter, AUDITABLE (not a log line)
+                return;
+            }
+            if (t.amount &gt; 10_000) {
+                ctx.output(reviewTag, t);    // -> fraud review queue
+            }
+            out.collect(t);                  // -> main happy path
+        }
+    });
+
+valid.getSideOutput(dlqTag).sinkTo(deadLetterKafka);
+valid.getSideOutput(reviewTag).sinkTo(reviewQueue);</code></pre>
+
+        <h3>Q&amp;A</h3>
+        <div class="qa">
+          <p class="q">Q: Window <code>[10:00:00, 10:00:10)</code>, <code>boundedOutOfOrderness = 2s</code>, max event ts seen = <code>10:00:11</code>. Has it fired?</p>
+          <p class="a">A: No. Watermark = <code>10:00:11 &minus; 2s &minus; 1ms = 10:00:08.999</code>; the window fires when watermark &ge; <code>end &minus; 1ms = 10:00:09.999</code>. Since <code>08.999 &lt; 09.999</code>, it is still waiting for possible stragglers.</p>
+
+          <p class="q">Q: Why must watermarks be generated near the source, and what breaks if assigned after <code>keyBy</code>?</p>
+          <p class="a">A: Because of the <strong>min-across-inputs</strong> rule combined with <strong>per-partition</strong> event-time progress. Per-partition at the source: a fast partition (~10:00:30) and a slow one (~10:00:05) are tracked separately, the min (~10:00:05) flows downstream, and the slow partition's events stay on-time. After a shuffle/<code>keyBy</code> the partitions are interleaved: the generator sees max ~10:00:30, computes ~10:00:28, and the slow partition's valid 10:00:05 events look 23&nbsp;s late and get dropped. Assigning after <code>keyBy</code> also (a) explodes apparent out-of-orderness, forcing a bigger bound/latency, and (b) loses per-partition idleness. It still &ldquo;runs&rdquo; &mdash; just silently less correct.</p>
+
+          <p class="q">Q: Is the watermark computed per record or periodically?</p>
+          <p class="a">A: Two styles. <strong>Periodic</strong> (your <code>forBoundedOutOfOrderness</code>): every record's <code>onEvent</code> only updates the max timestamp; the watermark is emitted on a timer controlled by <code>pipeline.auto-watermark-interval</code> (<strong>default 200&nbsp;ms</strong>) &mdash; so ~5 watermarks/sec, not one per record. <strong>Punctuated</strong>: <code>onEvent</code> emits in response to special marker records (rare). The 200&nbsp;ms interval is itself a latency-vs-overhead dial.</p>
+
+          <p class="q">Q: For p50 lateness 1&nbsp;s but p99 45&nbsp;s, how do you publish hourly counts without silently losing the p99 stragglers?</p>
+          <p class="a">A: Two clean designs (don't conflate the knobs &mdash; <code>boundedOutOfOrderness</code> delays the <em>first</em> fire; <code>allowedLateness</code> keeps state to <em>re-fire</em>; <code>sideOutputLateData</code> catches whatever is later than <code>B + L</code>): <strong>Design A (wait once):</strong> <code>boundedOutOfOrderness(45s)</code> + side output. Simple, single fire, but <em>every</em> result delayed ~45&nbsp;s &mdash; fine for hourly counts. <strong>Design B (fire fast, correct later):</strong> <code>boundedOutOfOrderness(5s)</code> + <code>allowedLateness(40s)</code> + side output. Early result quickly, re-fires as stragglers arrive, side-outputs the rest. Lower latency but the <strong>sink must handle upserts</strong>.</p>
+
+          <p class="q">Q: Explain side outputs with a practical example, and what must the sink support for Design B?</p>
+          <p class="a">A: Re-fired updates require an <strong>upsert / idempotent sink</strong> keyed by (window, key) so a corrected count overwrites the earlier one. A side output is a secondary, independently-typed stream from one operator &mdash; the canonical <strong>dead-letter / routing</strong> pattern (valid &rarr; main, malformed &rarr; DLQ, high-value &rarr; review). It beats three <code>filter</code>s (which re-read the stream and can't capture unparseable records) and beats logging (which is invisible/unrecoverable). It also lets each branch have a different type.</p>
+
+          <p class="q">Q: For a Kafka source &mdash; one watermark per partition, or one global watermark via min of partitions?</p>
+          <p class="a">A: A <strong>hierarchical minimum</strong>, not a single global object. (1) <strong>Per split/partition</strong>: each gets its own generator and tracked watermark. (2) <strong>Per source subtask</strong>: a watermark multiplexer takes the <strong>min</strong> of its splits (excluding idle ones) and emits one watermark stream. (3) <strong>At every downstream operator</strong>: min again across all input channels. Net effect: global event time = the slowest non-idle partition &mdash; which is exactly why one stuck partition freezes everything and why <code>withIdleness</code> exists.</p>
+        </div>
+
+        <h3>Practice Problems</h3>
+        <ol class="problems">
+          <li><span class="tag tag-easy">easy</span> A window ends at <code>10:05:00.000</code> and <code>boundedOutOfOrderness = 3s</code>. What is the largest event timestamp that must have been seen for the window to fire?</li>
+          <li><span class="tag tag-medium">medium</span> Your Kafka source has 4 partitions; one is a low-traffic config-update partition that often goes silent for minutes. Windows downstream stop firing. Explain the mechanism and the one-line fix, plus its risk.</li>
+          <li><span class="tag tag-medium">medium</span> Distinguish <code>boundedOutOfOrderness</code>, <code>allowedLateness</code>, and <code>sideOutputLateData</code> by stating, for each, <em>which moment in a window's lifecycle</em> it governs.</li>
+          <li><span class="tag tag-hard">hard</span> You set <code>pipeline.auto-watermark-interval</code> to 5&nbsp;ms hoping for &ldquo;more accurate&rdquo; results. Explain what you actually changed, what you did <em>not</em> change, and the likely downside at high throughput.</li>
+        </ol>
+        <details class="solutions">
+          <summary>Solutions</summary>
+          <ol>
+            <li>Window fires when <code>watermark &ge; end &minus; 1ms = 10:04:59.999</code>, and <code>watermark = maxTs &minus; 3s &minus; 1ms</code>. So <code>maxTs &minus; 3000ms &minus; 1ms &ge; 10:04:59.999</code> &rArr; <code>maxTs &ge; 10:05:03.000</code>. The largest seen event timestamp must be at least <code>10:05:03.000</code>.</li>
+            <li>The silent partition's per-split watermark stops advancing; because every operator takes the <strong>min</strong> across inputs, the whole job's watermark freezes at that partition's last value, so no window's <code>watermark &ge; end&minus;1ms</code> condition is ever met. Fix: <code>.withIdleness(Duration.ofSeconds(N))</code> so the idle split is excluded from the min. Risk: if that partition later resurrects with genuinely old events, they may now be considered late and dropped.</li>
+            <li><code>boundedOutOfOrderness</code> governs <strong>when the window first fires</strong> (how long it waits before emitting). <code>allowedLateness</code> governs <strong>how long after firing the window state is retained</strong> so late events re-fire/update it. <code>sideOutputLateData</code> governs <strong>where events later than <code>bound + allowedLateness</code> go</strong> instead of being silently dropped.</li>
+            <li>You changed how <em>often the periodic watermark is emitted</em> (every 5&nbsp;ms instead of 200&nbsp;ms), making window firing slightly fresher. You did <strong>not</strong> change the watermark <em>value/formula</em> (still <code>maxTs &minus; bound</code>) &mdash; accuracy/completeness is unchanged. Downside: at high throughput you generate ~40&times; more watermark records flowing through the whole graph, adding CPU/network overhead for marginal latency benefit.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section id="glossary">
+        <h2>Key Concepts Glossary</h2>
+        <table>
+          <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>DataStream graph</td><td>The job is a dataflow graph built in <code>main()</code>; executes only at <code>env.execute()</code>, distributed and long-lived.</td></tr>
+            <tr><td><code>KeyedStream</code></td><td>Result of <code>keyBy</code>; the only place keyed state and keyed windows are legal; same key &rarr; same subtask.</td></tr>
+            <tr><td><code>keyBy</code></td><td>Hash-partition + network <strong>shuffle</strong>; the most expensive operation; equivalent to a SQL <code>GROUP BY</code> shuffle.</td></tr>
+            <tr><td>Key group / max parallelism</td><td>Max parallelism = number of key groups (unit of keyed-state redistribution on rescale); <strong>immutable</strong> for given state.</td></tr>
+            <tr><td><code>windowAll</code></td><td>Global window on a plain <code>DataStream</code> at <strong>parallelism 1</strong> &mdash; a scaling cliff.</td></tr>
+            <tr><td>Monoid (associative + commutative)</td><td>Property required to distribute an aggregate; enables partial-then-merge (powers <code>AggregateFunction.merge()</code>).</td></tr>
+            <tr><td>Two-phase / salting</td><td>Distribute heavy aggregation, then merge small partials; salting (<code>keyBy(hash % N)</code>) manufactures parallelism for a single logical group.</td></tr>
+            <tr><td>Mergeable sketch</td><td>Data structure (HyperLogLog, t-digest/KLL, Count-Min) that distributes <em>approximate</em> non-additive metrics.</td></tr>
+            <tr><td>Operator state / <code>CheckpointedFunction</code></td><td>Non-keyed state (e.g. <code>ListState</code>) for chained pre-aggregators; redistributed round-robin on rescale.</td></tr>
+            <tr><td>Event time</td><td>Timestamp inside the data; deterministic and replayable.</td></tr>
+            <tr><td>Processing time</td><td>Machine wall-clock; lowest latency, non-deterministic.</td></tr>
+            <tr><td>Watermark</td><td>Heuristic promise &ldquo;no more events &le; t&rdquo;; fires event-time work; combined by <strong>min</strong> at inputs.</td></tr>
+            <tr><td><code>boundedOutOfOrderness(B)</code></td><td><code>watermark = maxTs &minus; B &minus; 1ms</code>; latency &harr; completeness dial; delays first fire by B.</td></tr>
+            <tr><td><code>withIdleness</code></td><td>Excludes a silent split/channel from the min so event time can still advance.</td></tr>
+            <tr><td><code>allowedLateness(L)</code></td><td>Retains window state after firing so late events re-fire/update the result.</td></tr>
+            <tr><td><code>sideOutputLateData</code> / <code>OutputTag</code></td><td>Routes too-late (or classified) records to a separate, independently-typed, auditable stream.</td></tr>
+            <tr><td>Periodic vs punctuated watermarks</td><td>Periodic emits on a timer (<code>auto-watermark-interval</code>, default 200&nbsp;ms); punctuated emits on marker records.</td></tr>
+            <tr><td>Upsert / idempotent sink</td><td>Required when windows re-fire so corrected results overwrite rather than double-count.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="next-steps">
+        <h2>Further Practice / Next Steps</h2>
+        <div class="prose">
+          <p>The full learning path has five more modules beyond those summarized above. They are listed here for context (and as the recommended study order):</p>
+          <ul>
+            <li><strong>Module 3: State &amp; ProcessFunction</strong> (next in the path) &mdash; <code>ValueState</code>/<code>ListState</code>/<code>MapState</code>, timers, TTL, keyed vs operator state, state backends; hand-built dedup and sessionization. Understand where <code>.sum(1)</code>'s partial sum physically lives and what a checkpoint does to it.</li>
+            <li><strong>Module 4: Windows deep-dive</strong> &mdash; <code>aggregate</code> vs <code>process</code>, incremental aggregation, session windows, custom triggers, <code>allowedLateness</code> internals.</li>
+            <li><strong>Module 5: Joins &amp; enrichment</strong> &mdash; connected streams, broadcast state, interval joins.</li>
+            <li><strong>Module 6: Sources/sinks + exactly-once</strong> &mdash; wire the per-partition watermark and side-output ideas into a real Kafka source; two-phase-commit delivery guarantees.</li>
+            <li><strong>Module 7: Operational / architect layer</strong> &mdash; state backends, checkpoints vs savepoints, scaling, skew, cost.</li>
+          </ul>
+          <p><strong>Hands-on upgrade for the current job:</strong> replace the <code>System.out.println</code> drop of malformed lines in <code>SplitSentenceFunction</code> with a DLQ side output (no silent data loss) &mdash; the direct application of Module B's side-output pattern.</p>
+        </div>
+      </section>
+
+      <footer>Generated from a learning conversation &middot; open in a browser to render the diagrams.</footer>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });
+    if (window.hljs) { hljs.highlightAll(); }
+  </script>
+</body>
+</html>

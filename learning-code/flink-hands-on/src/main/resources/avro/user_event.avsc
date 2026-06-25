@@ -1,0 +1,27 @@
+{
+  "namespace": "com.example.flink.avro",
+  "type": "record",
+  "name": "UserEvent",
+  "doc": "Sample event used in the Flink hands-on exercises.",
+  "fields": [
+    { "name": "userId", "type": "string", "doc": "Unique id of the user." },
+    { "name": "eventType", "type": "string", "doc": "e.g. CLICK, VIEW, PURCHASE." },
+    {
+      "name": "amount",
+      "type": ["null", { "type": "bytes", "logicalType": "decimal", "precision": 18, "scale": 4 }],
+      "default": null,
+      "doc": "Optional monetary amount associated with the event."
+    },
+    {
+      "name": "eventTime",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "Event timestamp in epoch millis."
+    },
+    {
+      "name": "attributes",
+      "type": { "type": "map", "values": "string" },
+      "default": {},
+      "doc": "Free-form key/value attributes."
+    }
+  ]
+}
