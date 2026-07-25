@@ -1,0 +1,21 @@
+# Every line in this file breaks the schema in a different way.
+# Run:
+#   cue vet -d '#Pod' invalid-pod.yaml schema.cue
+# and read each error line by line.
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: Web-Server            # capital letters violate DNS-1123 regex
+  labels:
+    app: web
+    replicas: 3               # int value violates [string]: string
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.25
+      ports:
+        - containerPort: 70000   # out of range 1..65535
+          protocol: HTTP         # not in {TCP, UDP, SCTP}
+    - name: BadName            # capital letters violate #Name regex
+      image: myorg/api:1.0

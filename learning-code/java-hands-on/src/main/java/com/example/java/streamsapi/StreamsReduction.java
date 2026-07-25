@@ -3,7 +3,6 @@ package com.example.java.streamsapi;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-
 import org.junit.jupiter.api.Assertions;
 
 public class StreamsReduction {
