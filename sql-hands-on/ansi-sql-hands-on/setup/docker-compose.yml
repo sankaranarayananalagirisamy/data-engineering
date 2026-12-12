@@ -1,0 +1,29 @@
+# Local Postgres for ANSI SQL practice.
+# Compatible with docker-compose 1.29.x (Compose file 3.8).
+#
+# Credentials are intentionally simple — this stack is for local learning only.
+
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: ansi-sql-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: learner
+      POSTGRES_PASSWORD: learner
+      POSTGRES_DB: hands_on
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learner -d hands_on"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  postgres_data:
